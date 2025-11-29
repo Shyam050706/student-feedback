@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Student Feedback System</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- html2pdf for PDF export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <div class="nav-left">
+      <div class="brand">Feedback System</div>
+      <div class="nav-links">
+        <button class="nav-btn" onclick="showStudentPortal()">Student</button>
+        <button class="nav-btn" onclick="showStudentDashboard()">My Feedback</button>
+        <button class="nav-btn" onclick="showAdminPortal()">Admin</button>
+      </div>
+    </div>
+
+    <div class="nav-right">
+      <div class="theme-toggle">
+        <label class="switch">
+          <input type="checkbox" id="themeSwitch" onchange="toggleTheme()">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="auth-area" id="authArea">
+        <!-- Login / Logout status shown here -->
+      </div>
+    </div>
+  </nav>
+
+  <main class="main">
+    <div class="container">
+
+      <!-- ---------- STUDENT PORTAL: SIGNUP / LOGIN ---------- -->
+      <section class="card" id="studentPortal">
+        <h2>Student Portal</h2>
+
+        <div class="form-row two">
+          <div>
+            <h3>Sign Up</h3>
+            <input id="signupName" placeholder="Full name" />
+            <input id="signupEmail" placeholder="Email (preferred)" />
+            <input id="signupId" placeholder="Student ID (optional)" />
+            <input id="signupPass" type="password" placeholder="Password" />
+            <button class="btn" onclick="studentSignup()">Create Account</button>
+          </div>
+
+          <div>
+            <h3>Login</h3>
+            <input id="loginEmailOrId" placeholder="Email or Student ID" />
+            <input id="loginPass" type="password" placeholder="Password" />
+            <div class="inline-row">
+              <button class="btn" onclick="studentLogin()">Login</button>
+              <button class="btn alt" onclick="toggleUseEmail()">Use Email Login</button>
+            </div>
+            <p class="muted">You can sign up with Email (recommended) or Student ID.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- STUDENT DASHBOARD (My Feedbacks) ---------- -->
+      <section class="card" id="studentDashboard" style="display:none">
+        <h2>My Feedbacks</h2>
+        <div id="studentInfo" class="muted"></div>
+
+        <div id="studentActions" class="actions">
+          <button class="btn" onclick="showFeedbackForm()">Give New Feedback</button>
+          <button class="btn alt" onclick="studentLogout()">Logout</button>
+        </div>
+
+        <div id="myFeedbackList" class="list"></div>
+      </section>
+
+      <!-- ---------- FEEDBACK FORM ---------- -->
+      <section class="card" id="feedbackForm" style="display:none">
+        <h2>Give Feedback</h2>
+
+        <label>Course</label>
+        <select id="fbCourse"></select>
+        <div class="small-row">
+          <div>
+            <label>Teacher</label>
+            <select id="fbTeacher"></select>
+          </div>
+          <div>
+            <label>Overall (1-5)</label>
+            <input id="fbOverall" type="range" min="1" max="5" value="4" />
+            <div class="badge" id="fbOverallVal">4</div>
+          </div>
+        </div>
+
+        <label>Practical Quality (1-5)</label>
+        <input id="fbPractical" type="range" min="1" max="5" value="4" />
+        <div class="badge" id="fbPracticalVal">4</div>
+
+        <label>Teaching Quality (1-5)</label>
+        <input id="fbTeaching" type="range" min="1" max="5" value="4" />
+        <div class="badge" id="fbTeachingVal">4</div>
+
+        <label>Comments</label>
+        <textarea id="fbComments" placeholder="Write detailed feedback..."></textarea>
+
+        <div class="inline-row">
+          <button class="btn" onclick="submitFeedback()">Submit</button>
+          <button class="btn alt" onclick="cancelFeedback()">Cancel</button>
+        </div>
+      </section>
+
+      <!-- ---------- ADMIN PORTAL: SIGNUP/LOGIN ---------- -->
+      <section class="card" id="adminPortal" style="display:none">
+        <h2>Admin Portal</h2>
+
+        <div class="form-row two">
+          <div>
+            <h3>Admin Sign Up</h3>
+            <input id="adminNewUser" placeholder="Username" />
+            <input id="adminNewPass" type="password" placeholder="Password" />
+            <button class="btn" onclick="adminSignup()">Create Admin</button>
+          </div>
+
+          <div>
+            <h3>Admin Login</h3>
+            <input id="adminUser" placeholder="Username" />
+            <input id="adminPass" type="password" placeholder="Password" />
+            <button class="btn" onclick="adminLogin()">Login</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- ADMIN DASHBOARD (Charts + Controls) ---------- -->
+      <section class="card" id="adminDashboard" style="display:none">
+        <h2>Admin Dashboard</h2>
+
+        <div class="controls">
+          <div>
+            <label>Filter by Course</label>
+            <select id="chartCourseFilter" onchange="refreshCharts()"></select>
+          </div>
+          <div>
+            <label>Filter by Teacher</label>
+            <select id="chartTeacherFilter" onchange="refreshCharts()"></select>
+          </div>
+          <div>
+            <label>From</label>
+            <input id="filterFrom" type="date" onchange="refreshCharts()" />
+          </div>
+          <div>
+            <label>To</label>
+            <input id="filterTo" type="date" onchange="refreshCharts()" />
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3>Average course ratings (bar)</h3>
+            <canvas id="barChart"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3>Teaching vs Practical (pie)</h3>
+            <canvas id="pieChart"></canvas>
+          </div>
+          <div class="chart-card wide">
+            <h3>Feedback trends over time (line)</h3>
+            <canvas id="lineChart"></canvas>
+          </div>
+        </div>
+
+        <div class="inline-row">
+          <button class="btn" onclick="exportDashboardPDF()">Export Dashboard (PDF)</button>
+          <button class="btn alt" onclick="adminLogout()">Logout</button>
+        </div>
+
+        <hr/>
+        <h3>All Feedbacks</h3>
+        <div id="adminFeedbackList" class="list"></div>
+      </section>
+
+      <!-- ---------- COURSE & TEACHER MANAGEMENT ---------- -->
+      <section class="card" id="manageSection" style="display:none">
+        <h2>Courses & Teachers</h2>
+
+        <div class="form-row two">
+          <div>
+            <label>New Course</label>
+            <input id="newCourseName" placeholder="Course name e.g. Data Structures" />
+            <button class="btn" onclick="addCourse()">Add Course</button>
+          </div>
+
+          <div>
+            <label>New Teacher</label>
+            <input id="newTeacherName" placeholder="Teacher name e.g. Prof. Sharma" />
+            <select id="newTeacherCourse"></select>
+            <button class="btn" onclick="addTeacher()">Add Teacher</button>
+          </div>
+        </div>
+
+        <div class="inline-row">
+          <button class="btn" onclick="showManageSection()">Open Manage Section</button>
+          <button class="btn alt" onclick="hideManageSection()">Close</button>
+        </div>
+      </section>
+
+      <!-- ---------- MODAL FOR EDIT FEEDBACK ---------- -->
+      <div id="editModal" class="modal" style="display:none">
+        <div class="modal-card">
+          <h3>Edit Feedback</h3>
+          <label>Course</label>
+          <select id="editCourse"></select>
+          <label>Teacher</label>
+          <select id="editTeacher"></select>
+          <label>Overall</label>
+          <input id="editOverall" type="range" min="1" max="5" value="4" />
+          <div class="badge" id="editOverallVal">4</div>
+          <label>Practical</label>
+          <input id="editPractical" type="range" min="1" max="5" value="4" />
+          <div class="badge" id="editPracticalVal">4</div>
+          <label>Teaching</label>
+          <input id="editTeaching" type="range" min="1" max="5" value="4" />
+          <div class="badge" id="editTeachingVal">4</div>
+          <label>Comments</label>
+          <textarea id="editComments"></textarea>
+
+          <div class="inline-row">
+            <button class="btn" onclick="saveEditedFeedback()">Save</button>
+            <button class="btn alt" onclick="closeEditModal()">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="footer">Welcome to smart feedback</footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
